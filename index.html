@@ -1,6 +1,253 @@
-<html>
-<style>
-   div{min-height:1em;}
-</style>
-<body>&lt;!DOCTYPE html&gt;<br/>&lt;html lang=&quot;id&quot;&gt;<br/>&lt;head&gt;<br/>  &lt;meta charset=&quot;UTF-8&quot; /&gt;<br/>  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;<br/>  &lt;title&gt;Asisten AI Pribadi&lt;/title&gt;<br/>  &lt;style&gt;<br/>    * {<br/>      box-sizing: border-box;<br/>      font-family: system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif;<br/>    }<br/>    body {<br/>      margin: 0;<br/>      background: #0f172a;<br/>      color: #f8fafc;<br/>      display: flex;<br/>      flex-direction: column;<br/>      height: 100dvh;<br/>    }<br/>    header {<br/>      background: #1e293b;<br/>      padding: 14px 16px;<br/>      display: flex;<br/>      justify-content: space-between;<br/>      align-items: center;<br/>      border-bottom: 1px solid #334155;<br/>      gap: 8px;<br/>    }<br/>    header h1 {<br/>      font-size: 16px;<br/>      margin: 0;<br/>    }<br/>    .header-actions {<br/>      display: flex;<br/>      gap: 8px;<br/>    }<br/>    button {<br/>      background: #2563eb;<br/>      color: #ffffff;<br/>      border: none;<br/>      border-radius: 8px;<br/>      padding: 8px 12px;<br/>      font-size: 13px;<br/>      font-weight: 600;<br/>      cursor: pointer;<br/>    }<br/>    button.secondary {<br/>      background: #334155;<br/>    }<br/>    .api-bar {<br/>      padding: 10px 16px;<br/>      background: #172033;<br/>      border-bottom: 1px solid #334155;<br/>      display: flex;<br/>      gap: 8px;<br/>    }<br/>    .api-bar input {<br/>      flex: 1;<br/>      padding: 9px 11px;<br/>      border-radius: 8px;<br/>      border: 1px solid #475569;<br/>      background: #0f172a;<br/>      color: #f8fafc;<br/>      font-size: 13px;<br/>    }<br/>    #chat {<br/>      flex: 1;<br/>      overflow-y: auto;<br/>      padding: 16px;<br/>      display: flex;<br/>      flex-direction: column;<br/>      gap: 10px;<br/>    }<br/>    .msg {<br/>      max-width: 85%;<br/>      padding: 10px 14px;<br/>      border-radius: 14px;<br/>      line-height: 1.45;<br/>      font-size: 14px;<br/>      white-space: pre-wrap;<br/>      word-break: break-word;<br/>    }<br/>    .user {<br/>      align-self: flex-end;<br/>      background: #2563eb;<br/>      color: #ffffff;<br/>    }<br/>    .ai {<br/>      align-self: flex-start;<br/>      background: #1e293b;<br/>      border: 1px solid #334155;<br/>    }<br/>    form {<br/>      display: flex;<br/>      gap: 8px;<br/>      padding: 12px 16px;<br/>      background: #1e293b;<br/>      border-top: 1px solid #334155;<br/>    }<br/>    form input {<br/>      flex: 1;<br/>      padding: 11px 12px;<br/>      border-radius: 10px;<br/>      border: 1px solid #475569;<br/>      background: #0f172a;<br/>      color: #ffffff;<br/>      font-size: 15px;<br/>    }<br/>  &lt;/style&gt;<br/>&lt;/head&gt;<br/>&lt;body&gt;<br/>  &lt;header&gt;<br/>    &lt;h1&gt;Asisten AI Pribadi&lt;/h1&gt;<br/>    &lt;div class=&quot;header-actions&quot;&gt;<br/>      &lt;button class=&quot;secondary&quot; type=&quot;button&quot; onclick=&quot;clearChat()&quot;&gt;Hapus&lt;/button&gt;<br/>    &lt;/div&gt;<br/>  &lt;/header&gt;<br/><br/>  &lt;div class=&quot;api-bar&quot;&gt;<br/>    &lt;input id=&quot;apiKey&quot; type=&quot;password&quot; placeholder=&quot;Tempel API Key di sini...&quot; autocomplete=&quot;off&quot; /&gt;<br/>    &lt;button class=&quot;secondary&quot; type=&quot;button&quot; onclick=&quot;saveApiKey()&quot;&gt;Simpan Key&lt;/button&gt;<br/>  &lt;/div&gt;<br/><br/>  &lt;div id=&quot;chat&quot;&gt;&lt;/div&gt;<br/><br/>  &lt;form id=&quot;chatForm&quot;&gt;<br/>    &lt;input id=&quot;prompt&quot; type=&quot;text&quot; placeholder=&quot;Tulis pesan...&quot; autocomplete=&quot;off&quot; required /&gt;<br/>    &lt;button type=&quot;submit&quot;&gt;Kirim&lt;/button&gt;<br/>  &lt;/form&gt;<br/><br/>  &lt;script&gt;<br/>    const SYSTEM_INSTRUCTION = &quot;Kamu adalah asisten pribadi yang ramah, jelas, praktis, dan membantu dalam bahasa Indonesia.&quot;;<br/>    const MODEL_NAME = &quot;gemini-3.5-flash-lite&quot;;<br/>    const STORAGE_KEY = &quot;ai_pribadi_api_key_v1&quot;;<br/>    const HISTORY_KEY = &quot;ai_pribadi_history_v1&quot;;<br/><br/>    const chatEl = document.getElementById(&quot;chat&quot;);<br/>    const formEl = document.getElementById(&quot;chatForm&quot;);<br/>    const promptEl = document.getElementById(&quot;prompt&quot;);<br/>    const apiKeyEl = document.getElementById(&quot;apiKey&quot;);<br/><br/>    let conversationHistory = [];<br/><br/>    function renderMessage(text, sender) {<br/>      const div = document.createElement(&quot;div&quot;);<br/>      div.className = `msg ${sender}`;<br/>      div.textContent = text;<br/>      chatEl.appendChild(div);<br/>      chatEl.scrollTop = chatEl.scrollHeight;<br/>      return div;<br/>    }<br/><br/>    function saveHistory() {<br/>      try {<br/>        localStorage.setItem(HISTORY_KEY, JSON.stringify(conversationHistory));<br/>      } catch (e) {}<br/>    }<br/><br/>    function loadInitialState() {<br/>      try {<br/>        const savedKey = localStorage.getItem(STORAGE_KEY);<br/>        if (savedKey) apiKeyEl.value = savedKey;<br/><br/>        const savedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || &quot;[]&quot;);<br/>        if (Array.isArray(savedHistory) &amp;&amp; savedHistory.length &gt; 0) {<br/>          conversationHistory = savedHistory;<br/>          conversationHistory.forEach((item) =&gt; {<br/>            const text = item.parts?.[0]?.text || &quot;&quot;;<br/>            renderMessage(text, item.role === &quot;user&quot; ? &quot;user&quot; : &quot;ai&quot;);<br/>          });<br/>          return;<br/>        }<br/>      } catch (e) {}<br/><br/>      renderMessage(&quot;Halo! Tempel API Key kamu lalu mulai ngobrol atau catat ide di sini.&quot;, &quot;ai&quot;);<br/>    }<br/><br/>    function saveApiKey() {<br/>      const key = apiKeyEl.value.trim();<br/>      if (!key) {<br/>        renderMessage(&quot;Kolom API Key masih kosong.&quot;, &quot;ai&quot;);<br/>        return;<br/>      }<br/>      localStorage.setItem(STORAGE_KEY, key);<br/>      renderMessage(&quot;API Key disimpan di browser HP ini.&quot;, &quot;ai&quot;);<br/>    }<br/><br/>    function clearChat() {<br/>      conversationHistory = [];<br/>      localStorage.removeItem(HISTORY_KEY);<br/>      chatEl.innerHTML = &quot;&quot;;<br/>      renderMessage(&quot;Obrolan dibersihkan. Ada yang mau dibahas?&quot;, &quot;ai&quot;);<br/>    }<br/><br/>    formEl.addEventListener(&quot;submit&quot;, async (e) =&gt; {<br/>      e.preventDefault();<br/>      const apiKey = apiKeyEl.value.trim();<br/>      const text = promptEl.value.trim();<br/>      if (!text) return;<br/><br/>      if (!apiKey) {<br/>        renderMessage(&quot;Masukkan API Key dulu di kolom bagian atas ya.&quot;, &quot;ai&quot;);<br/>        return;<br/>      }<br/><br/>      localStorage.setItem(STORAGE_KEY, apiKey);<br/>      renderMessage(text, &quot;user&quot;);<br/>      promptEl.value = &quot;&quot;;<br/><br/>      const nextHistory = [<br/>        ...conversationHistory,<br/>        { role: &quot;user&quot;, parts: [{ text }] }<br/>      ];<br/><br/>      const loadingMsg = renderMessage(&quot;Sedang berpikir...&quot;, &quot;ai&quot;);<br/><br/>      try {<br/>        const res = await fetch(<br/>          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL_NAME)}:generateContent?key=${encodeURIComponent(apiKey)}`,<br/>          {<br/>            method: &quot;POST&quot;,<br/>            headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },<br/>            body: JSON.stringify({<br/>              system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },<br/>              contents: nextHistory<br/>            })<br/>          }<br/>        );<br/><br/>        const data = await res.json();<br/>        if (!res.ok) {<br/>          throw new Error(data.error?.message || &quot;Gagal menghubungi API.&quot;);<br/>        }<br/><br/>        const reply =<br/>          data.candidates?.[0]?.content?.parts?.[0]?.text ||<br/>          &quot;Tidak ada balasan teks yang diterima.&quot;;<br/><br/>        loadingMsg.textContent = reply;<br/>        conversationHistory = [<br/>          ...nextHistory,<br/>          { role: &quot;model&quot;, parts: [{ text: reply }] }<br/>        ];<br/>        saveHistory();<br/>      } catch (err) {<br/>        loadingMsg.textContent = `Terjadi kendala: ${err.message}`;<br/>      }<br/>    });<br/><br/>    loadInitialState();<br/>  &lt;/script&gt;<br/>&lt;/body&gt;<br/>&lt;/html&gt;<br/></body>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asisten AI Pribadi</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      background: #1e293b;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 16px;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+    }
+    .api-bar {
+      padding: 10px 16px;
+      background: #172033;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      gap: 8px;
+    }
+    .api-bar input {
+      flex: 1;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.45;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .ai {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+    }
+    form input {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Asisten AI Pribadi</h1>
+    <div class="header-actions">
+      <button class="secondary" type="button" onclick="clearChat()">Hapus</button>
+    </div>
+  </header>
+
+  <div class="api-bar">
+    <input id="apiKey" type="password" placeholder="Tempel API Key di sini..." autocomplete="off" />
+    <button class="secondary" type="button" onclick="saveApiKey()">Simpan Key</button>
+  </div>
+
+  <div id="chat"></div>
+
+  <form id="chatForm">
+    <input id="prompt" type="text" placeholder="Tulis pesan..." autocomplete="off" required />
+    <button type="submit">Kirim</button>
+  </form>
+
+  <script>
+    const SYSTEM_INSTRUCTION = "Kamu adalah asisten pribadi yang ramah, jelas, praktis, dan membantu dalam bahasa Indonesia.";
+    const MODEL_NAME = "gemini-3.5-flash-lite";
+    const STORAGE_KEY = "ai_pribadi_api_key_v1";
+    const HISTORY_KEY = "ai_pribadi_history_v1";
+
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("chatForm");
+    const promptEl = document.getElementById("prompt");
+    const apiKeyEl = document.getElementById("apiKey");
+
+    let conversationHistory = [];
+
+    function renderMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(conversationHistory));
+      } catch (e) {}
+    }
+
+    function loadInitialState() {
+      try {
+        const savedKey = localStorage.getItem(STORAGE_KEY);
+        if (savedKey) apiKeyEl.value = savedKey;
+
+        const savedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        if (Array.isArray(savedHistory) && savedHistory.length > 0) {
+          conversationHistory = savedHistory;
+          conversationHistory.forEach((item) => {
+            const text = item.parts?.[0]?.text || "";
+            renderMessage(text, item.role === "user" ? "user" : "ai");
+          });
+          return;
+        }
+      } catch (e) {}
+
+      renderMessage("Halo! Tempel API Key kamu lalu mulai ngobrol atau catat ide di sini.", "ai");
+    }
+
+    function saveApiKey() {
+      const key = apiKeyEl.value.trim();
+      if (!key) {
+        renderMessage("Kolom API Key masih kosong.", "ai");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, key);
+      renderMessage("API Key disimpan di browser HP ini.", "ai");
+    }
+
+    function clearChat() {
+      conversationHistory = [];
+      localStorage.removeItem(HISTORY_KEY);
+      chatEl.innerHTML = "";
+      renderMessage("Obrolan dibersihkan. Ada yang mau dibahas?", "ai");
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const apiKey = apiKeyEl.value.trim();
+      const text = promptEl.value.trim();
+      if (!text) return;
+
+      if (!apiKey) {
+        renderMessage("Masukkan API Key dulu di kolom bagian atas ya.", "ai");
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, apiKey);
+      renderMessage(text, "user");
+      promptEl.value = "";
+
+      const nextHistory = [
+        ...conversationHistory,
+        { role: "user", parts: [{ text }] }
+      ];
+
+      const loadingMsg = renderMessage("Sedang berpikir...", "ai");
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL_NAME)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+              contents: nextHistory
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || "Gagal menghubungi API.");
+        }
+
+        const reply =
+          data.candidates?.[0]?.content?.parts?.[0]?.text ||
+          "Tidak ada balasan teks yang diterima.";
+
+        loadingMsg.textContent = reply;
+        conversationHistory = [
+          ...nextHistory,
+          { role: "model", parts: [{ text: reply }] }
+        ];
+        saveHistory();
+      } catch (err) {
+        loadingMsg.textContent = `Terjadi kendala: ${err.message}`;
+      }
+    });
+
+    loadInitialState();
+  </script>
+</body>
 </html>
