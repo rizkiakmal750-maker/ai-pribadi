@@ -252,10 +252,10 @@
     chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
-      var p1 = "generativelanguage";
-      var p2 = "about:sanitized";
-      var p3 = "gemini-2.5-flash:generateContent?key=";
-      var endpoint = "https://" + p1 + p2 + p3 + encodeURIComponent(apiKey);
+      var host = ["generativelanguage", "googleapis", "com"].join(".");
+      var path = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+      var endpoint = "https://" + host + path + encodeURIComponent(apiKey);
+      
       var res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -264,9 +264,10 @@
           contents: chatHistory
         })
       });
+      
       var data = await res.json();
       if (data.error) {
-        loading.textContent = "Error: " + data.error.message;
+        loading.textContent = "API Error: " + data.error.message;
         return;
       }
       var reply = data.candidates.at(0).content.parts.at(0).text;
@@ -274,9 +275,8 @@
       chatHistory.push({ role: "model", parts: [{ text: reply }] });
       speakText(reply);
     } catch (e) {
-      loading.textContent = "Gagal terhubung ke AI. Cek koneksi atau API Key Anda.";
+      loading.textContent = "Penyebab Error: " + e.message;
     }
-  }
 
   function startMic() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
