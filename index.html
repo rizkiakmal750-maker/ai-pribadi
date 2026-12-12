@@ -252,7 +252,7 @@
     chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
-      var endpoint = "https://googleapis.com" + encodeURIComponent(apiKey);
+      var endpoint = "https://" + "https://googleapis.com" + encodeURIComponent(apiKey);
       var res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
