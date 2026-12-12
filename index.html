@@ -5,361 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Asisten AI Pribadi - Video Call</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background-color: #0b0f19;
-      color: #ffffff;
-      height: 100dvh;
-      overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .call-container {
-      position: relative;
-      width: 100%;
-      max-width: 480px;
-      height: 100dvh;
-      overflow: hidden;
-      background: #111827;
-      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
-    }
-
-    .avatar-fallback {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 20%;
-      z-index: 1;
-    }
-
-    .avatar-video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 20%;
-      z-index: 2;
-      transition: opacity 0.25s ease-in-out;
-    }
-
-    #talkingVideo {
-      z-index: 3;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #talkingVideo.active {
-      opacity: 1;
-    }
-
-    .overlay-gradient {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.55) 0%,
-        rgba(0, 0, 0, 0) 25%,
-        rgba(0, 0, 0, 0.15) 55%,
-        rgba(5, 8, 17, 0.92) 100%
-      );
-      z-index: 4;
-      pointer-events: none;
-    }
-
-    .top-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      padding: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .caller-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(10px);
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .status-dot {
-      width: 9px;
-      height: 9px;
-      background-color: #22c55e;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #22c55e;
-    }
-
-    .caller-name {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .call-timer {
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-
-    .top-actions {
-      display: flex;
-      gap: 8px;
-      position: relative;
-      z-index: 25;
-    }
-
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(10px);
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: manipulation;
-    }
-
-    .chat-area {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 76px;
-      max-height: 42dvh;
-      overflow-y: auto;
-      padding: 12px 16px;
-      z-index: 15;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
-    }
-
-    .chat-area::-webkit-scrollbar {
-      display: none;
-    }
-
-    .msg {
-      max-width: 82%;
-      padding: 10px 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.45;
-      backdrop-filter: blur(12px);
-      word-wrap: break-word;
-      animation: fadeInUp 0.25s ease;
-    }
-
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: rgba(37, 99, 235, 0.78);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      border-bottom-right-radius: 4px;
-    }
-
-    .msg.ai {
-      align-self: flex-start;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-bottom-left-radius: 4px;
-    }
-
-    .bottom-bar {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      padding: 12px 14px 18px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .input-box {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      background: rgba(15, 23, 42, 0.75);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 4px 8px 4px 16px;
-    }
-
-    .input-box input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #fff;
-      font-size: 14px;
-      padding: 8px 0;
-    }
-
-    .input-box input::placeholder {
-      color: #94a3b8;
-    }
-
-    .mic-btn {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      font-size: 18px;
-      padding: 6px 8px;
-      cursor: pointer;
-    }
-
-    .mic-btn.recording {
-      color: #ef4444;
-      animation: pulseMic 1s infinite;
-    }
-
-    @keyframes pulseMic {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.2); }
-    }
-
-    .send-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: none;
-      background: #2563eb;
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .send-btn:active {
-      transform: scale(0.94);
-    }
-
-    .modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(6px);
-      z-index: 100;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .modal.active {
-      display: flex;
-    }
-
-    .modal-card {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      padding: 20px;
-      width: 100%;
-      max-width: 380px;
-      max-height: 90dvh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .modal-card h3 {
-      font-size: 17px;
-      margin-bottom: 2px;
-    }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field-group label {
-      font-size: 12px;
-      color: #94a3b8;
-    }
-
-    .field-group input[type="password"],
-    .field-group input[type="text"],
-    .field-group select,
-    .field-group textarea {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #fff;
-      font-size: 13px;
-      outline: none;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .btn-secondary {
-      background: #334155;
-      color: #fff;
-      border: none;
-      padding: 9px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    .btn-primary {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      padding: 9px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0b0f19; color: #fff; height: 100dvh; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    .call-container { position: relative; width: 100%; max-width: 480px; height: 100dvh; overflow: hidden; background: #111827; }
+    .avatar-fallback, .avatar-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+    .avatar-fallback { z-index: 1; }
+    .avatar-video { z-index: 2; transition: opacity 0.25s ease-in-out; }
+    #talkingVideo { z-index: 3; opacity: 0; pointer-events: none; }
+    #talkingVideo.active { opacity: 1; }
+    .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0.15) 55%, rgba(5,8,17,0.92) 100%); z-index: 4; pointer-events: none; }
+    .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .caller-info { display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.65); backdrop-filter: blur(10px); padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); }
+    .status-dot { width: 9px; height: 9px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 8px #22c55e; }
+    .caller-name { font-size: 14px; font-weight: 600; }
+    .call-timer { font-size: 12px; color: #cbd5e1; }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.75); color: #fff; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .chat-area { position: absolute; left: 0; right: 0; bottom: 78px; max-height: 42dvh; overflow-y: auto; padding: 12px 16px; z-index: 15; display: flex; flex-direction: column; gap: 8px; }
+    .chat-area::-webkit-scrollbar { display: none; }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; backdrop-filter: blur(12px); word-wrap: break-word; }
+    .msg.user { align-self: flex-end; background: rgba(37,99,235,0.85); border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.15); border-bottom-left-radius: 4px; }
+    .bottom-bar { position: absolute; bottom: 0; left: 0; right: 0; z-index: 20; padding: 12px 14px 18px; display: flex; align-items: center; gap: 8px; }
+    .input-box { flex: 1; display: flex; align-items: center; background: rgba(15,23,42,0.8); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 4px 8px 4px 16px; }
+    .input-box input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 14px; padding: 8px 0; }
+    .mic-btn { background: transparent; border: none; color: #cbd5e1; font-size: 18px; padding: 6px 8px; cursor: pointer; }
+    .mic-btn.recording { color: #ef4444; }
+    .send-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: #2563eb; color: #fff; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 999; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal.open { display: flex; }
+    .modal-card { background: #1e293b; border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 12px; color: #94a3b8; }
+    .field-group input, .field-group select, .field-group textarea { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; color: #fff; font-size: 13px; outline: none; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .btn-secondary { background: #334155; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; }
   </style>
 </head>
 <body>
-
 <div class="call-container">
-  <img id="fallbackImg" class="avatar-fallback" src="avatar.jpg" alt="Avatar AI" onerror="this.style.display='none'" />
-  <video id="idleVideo" class="avatar-video" src="idle.mp4" autoplay loop muted playsinline onerror="this.style.display='none'"></video>
-  <video id="talkingVideo" class="avatar-video" src="talking.mp4" loop muted playsinline onerror="this.style.display='none'"></video>
+  <img id="fallbackImg" class="avatar-fallback" src="avatar.jpg" alt="" onerror="this.style.display='none'" />
+  <video id="idleVideo" class="avatar-video" src="idle.mp4" autoplay loop muted playsinline></video>
+  <video id="talkingVideo" class="avatar-video" src="talking.mp4" loop muted playsinline></video>
   <div class="overlay-gradient"></div>
 
   <div class="top-bar">
@@ -371,9 +59,9 @@
       </div>
     </div>
     <div class="top-actions">
-      <button type="button" class="icon-btn" id="voiceToggleBtn" title="Suara AI">🔊</button>
-      <button type="button" class="icon-btn" id="clearChatBtn" title="Hapus Chat">🗑️</button>
-      <button type="button" class="icon-btn" id="settingsBtn" title="Pengaturan">⚙️</button>
+      <button type="button" class="icon-btn" onclick="toggleVoice()" id="voiceBtn">🔊</button>
+      <button type="button" class="icon-btn" onclick="clearChat()">🗑️</button>
+      <button type="button" class="icon-btn" onclick="openSettings()">⚙️</button>
     </div>
   </div>
 
@@ -383,38 +71,226 @@
 
   <div class="bottom-bar">
     <div class="input-box">
-      <input type="text" id="userInput" placeholder="Ketik pesan atau tekan mic..." autocomplete="off" />
-      <button type="button" class="mic-btn" id="micBtn" title="Bicara">🎤</button>
+      <input type="text" id="userInput" placeholder="Ketik pesan atau tekan mic..." autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button type="button" class="mic-btn" id="micBtn" onclick="startMic()">🎤</button>
     </div>
-    <button type="button" class="send-btn" id="sendBtn" title="Kirim">➤</button>
+    <button type="button" class="send-btn" onclick="sendMessage()">➤</button>
   </div>
 </div>
 
 <div class="modal" id="settingsModal">
   <div class="modal-card">
     <h3>Pengaturan Avatar & AI</h3>
-    
     <div class="field-group">
       <label>Nama Karakter AI</label>
-      <input type="text" id="aiNameInput" placeholder="Contoh: Hinata / Asisten AI" />
+      <input type="text" id="aiNameInput" placeholder="Contoh: Hinata" />
     </div>
-
     <div class="field-group">
       <label>Pilihan Suara Wanita</label>
-      <select id="voiceSelect">
-        <option value="">Otomatis (Suara Wanita Terbaik)</option>
-      </select>
+      <select id="voiceSelect"><option value="">Otomatis (Suara Wanita)</option></select>
     </div>
-
     <div class="field-group">
       <label>Gemini API Key</label>
       <input type="password" id="apiKeyInput" placeholder="Tempel API Key Google AI Studio..." />
     </div>
-
     <div class="field-group">
-      <label>Kepribadian / Gaya Bicara AI</label>
-      <textarea id="systemPromptInput" rows="2" placeholder="Contoh: Kamu adalah asisten pribadi wanita yang ramah dan perhatian."></textarea>
+      <label>Kepribadian AI</label>
+      <textarea id="systemPromptInput" rows="2"></textarea>
     </div>
-
     <div class="modal-actions">
-      <button type="button" class="btn-
+      <button type="button" class="btn-secondary" onclick="closeSettings()">Tutup</button>
+      <button type="button" class="btn-primary" onclick="saveSettings()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var apiKey = localStorage.getItem("gemini_api_key") || "";
+  var aiName = localStorage.getItem("ai_name") || "Asisten AI";
+  var selectedVoiceURI = localStorage.getItem("ai_voice_uri") || "";
+  var systemPrompt = localStorage.getItem("ai_system_prompt") || "Kamu adalah asisten AI pribadi wanita yang ramah, lembut, dan berbicara santai dalam bahasa Indonesia.";
+  var voiceEnabled = localStorage.getItem("ai_voice_enabled") !== "false";
+  var chatHistory = [];
+  var secs = 0;
+
+  document.getElementById("aiNameDisplay").textContent = aiName;
+  document.getElementById("voiceBtn").textContent = voiceEnabled ? "🔊" : "🔇";
+
+  setInterval(function() {
+    secs++;
+    var m = String(Math.floor(secs / 60)).padStart(2, "0");
+    var s = String(secs % 60).padStart(2, "0");
+    document.getElementById("callTimer").textContent = m + ":" + s;
+  }, 1000);
+
+  document.body.addEventListener("click", function() {
+    var iv = document.getElementById("idleVideo");
+    if (iv && iv.paused) iv.play().catch(function(){});
+  }, { once: true });
+
+  function loadVoices() {
+    if (!("speechSynthesis" in window)) return;
+    var voices = window.speechSynthesis.getVoices();
+    var sel = document.getElementById("voiceSelect");
+    sel.innerHTML = '<option value="">Otomatis (Suara Wanita Terbaik)</option>';
+    voices.forEach(function(v) {
+      if (v.lang.toLowerCase().indexOf("id") !== -1 || voices.length < 15) {
+        var opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = v.name + " (" + v.lang + ")";
+        if (v.voiceURI === selectedVoiceURI) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    });
+  }
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function openSettings() {
+    loadVoices();
+    document.getElementById("aiNameInput").value = aiName;
+    document.getElementById("apiKeyInput").value = apiKey;
+    document.getElementById("systemPromptInput").value = systemPrompt;
+    document.getElementById("settingsModal").classList.add("open");
+  }
+
+  function closeSettings() {
+    document.getElementById("settingsModal").classList.remove("open");
+  }
+
+  function saveSettings() {
+    apiKey = document.getElementById("apiKeyInput").value.trim();
+    aiName = document.getElementById("aiNameInput").value.trim() || "Asisten AI";
+    selectedVoiceURI = document.getElementById("voiceSelect").value;
+    systemPrompt = document.getElementById("systemPromptInput").value.trim();
+    localStorage.setItem("gemini_api_key", apiKey);
+    localStorage.setItem("ai_name", aiName);
+    localStorage.setItem("ai_voice_uri", selectedVoiceURI);
+    localStorage.setItem("ai_system_prompt", systemPrompt);
+    document.getElementById("aiNameDisplay").textContent = aiName;
+    closeSettings();
+  }
+
+  function toggleVoice() {
+    voiceEnabled = !voiceEnabled;
+    localStorage.setItem("ai_voice_enabled", voiceEnabled);
+    document.getElementById("voiceBtn").textContent = voiceEnabled ? "🔊" : "🔇";
+    if (!voiceEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      stopTalking();
+    }
+  }
+
+  function clearChat() {
+    chatHistory = [];
+    document.getElementById("chatArea").innerHTML = '<div class="msg ai">Obrolan dibersihkan. Ada yang bisa dibantu lagi?</div>';
+  }
+
+  function startTalking() {
+    var tv = document.getElementById("talkingVideo");
+    tv.currentTime = 0;
+    tv.play().catch(function(){});
+    tv.classList.add("active");
+  }
+
+  function stopTalking() {
+    var tv = document.getElementById("talkingVideo");
+    tv.classList.remove("active");
+    setTimeout(function() { if (!tv.classList.contains("active")) tv.pause(); }, 260);
+  }
+
+  function addMsg(text, sender) {
+    var area = document.getElementById("chatArea");
+    var div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.textContent = text;
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+    return div;
+  }
+
+  function speakText(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) {
+      startTalking();
+      setTimeout(stopTalking, Math.min(Math.max(text.length * 60, 1500), 8000));
+      return;
+    }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+    u.lang = "id-ID";
+    var voices = window.speechSynthesis.getVoices();
+    var chosen = voices.find(function(v) { return v.voiceURI === selectedVoiceURI; });
+    if (!chosen) {
+      chosen = voices.find(function(v) {
+        var n = v.name.toLowerCase();
+        return v.lang.toLowerCase().indexOf("id") !== -1 && (n.indexOf("female") !== -1 || n.indexOf("wanita") !== -1 || n.indexOf("gadis") !== -1 || n.indexOf("damayanti") !== -1 || n.indexOf("google") !== -1);
+      }) || voices.find(function(v) { return v.lang.toLowerCase().indexOf("id") !== -1; });
+    }
+    if (chosen) u.voice = chosen;
+    u.rate = 1.0;
+    u.pitch = 1.18;
+    u.onstart = startTalking;
+    u.onend = stopTalking;
+    u.onerror = stopTalking;
+    window.speechSynthesis.speak(u);
+  }
+
+  async function sendMessage() {
+    var input = document.getElementById("userInput");
+    var text = input.value.trim();
+    if (!text) return;
+    if (!apiKey) {
+      alert("Masukkan Gemini API Key di Pengaturan (⚙️) dulu.");
+      openSettings();
+      return;
+    }
+    addMsg(text, "user");
+    input.value = "";
+    var loading = addMsg("Sedang berpikir...", "ai");
+    chatHistory.push({ role: "user", parts: [{ text: text }] });
+
+    try {
+      var endpoint = "https://googleapis.com" + encodeURIComponent(apiKey);
+      var res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents: chatHistory
+        })
+      });
+      var data = await res.json();
+      if (data.error) {
+        loading.textContent = "Error: " + data.error.message;
+        return;
+      }
+      var reply = data.candidates.at(0).content.parts.at(0).text;
+      loading.textContent = reply;
+      chatHistory.push({ role: "model", parts: [{ text: reply }] });
+      speakText(reply);
+    } catch (e) {
+      loading.textContent = "Gagal terhubung ke AI. Cek koneksi atau API Key Anda.";
+    }
+  }
+
+  function startMic() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert("Browser ini tidak mendukung input suara."); return; }
+    var rec = new SR();
+    rec.lang = "id-ID";
+    var btn = document.getElementById("micBtn");
+    btn.classList.add("recording");
+    rec.onresult = function(e) {
+      document.getElementById("userInput").value = e.results.item(0).item(0).transcript;
+      btn.classList.remove("recording");
+      sendMessage();
+    };
+    rec.onerror = function() { btn.classList.remove("recording"); };
+    rec.onend = function() { btn.classList.remove("recording"); };
+    rec.start();
+  }
+</script>
+</body>
+</html>
