@@ -2,252 +2,421 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Asisten AI Pribadi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Asisten AI Pribadi - Video Call</title>
   <style>
     * {
       box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    body {
       margin: 0;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    header {
-      background: #1e293b;
-      padding: 14px 16px;
+
+    body {
+      background-color: #0b0f19;
+      color: #ffffff;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .call-container {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      overflow: hidden;
+      background: #111827;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .avatar-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      z-index: 1;
+    }
+
+    .avatar-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      z-index: 2;
+      transition: opacity 0.25s ease-in-out;
+    }
+
+    #talkingVideo {
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #talkingVideo.active {
+      opacity: 1;
+    }
+
+    .overlay-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.55) 0%,
+        rgba(0, 0, 0, 0) 25%,
+        rgba(0, 0, 0, 0.15) 55%,
+        rgba(5, 8, 17, 0.92) 100%
+      );
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #334155;
-      gap: 8px;
     }
-    header h1 {
-      font-size: 16px;
-      margin: 0;
-    }
-    .header-actions {
+
+    .caller-info {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    button {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      background-color: #22c55e;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .caller-name {
+      font-size: 14px;
       font-weight: 600;
-      cursor: pointer;
     }
-    button.secondary {
-      background: #334155;
+
+    .call-timer {
+      font-size: 12px;
+      color: #cbd5e1;
     }
-    .api-bar {
-      padding: 10px 16px;
-      background: #172033;
-      border-bottom: 1px solid #334155;
+
+    .top-actions {
       display: flex;
       gap: 8px;
     }
-    .api-bar input {
-      flex: 1;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 13px;
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    #chat {
-      flex: 1;
+
+    .chat-area {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 76px;
+      max-height: 42dvh;
       overflow-y: auto;
-      padding: 16px;
+      padding: 12px 16px;
+      z-index: 10;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .msg {
-      max-width: 85%;
-      padding: 10px 14px;
-      border-radius: 14px;
-      line-height: 1.45;
-      font-size: 14px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .user {
-      align-self: flex-end;
-      background: #2563eb;
-      color: #ffffff;
-    }
-    .ai {
-      align-self: flex-start;
-      background: #1e293b;
-      border: 1px solid #334155;
-    }
-    form {
-      display: flex;
       gap: 8px;
-      padding: 12px 16px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
     }
-    form input {
+
+    .chat-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      backdrop-filter: blur(12px);
+      word-wrap: break-word;
+      animation: fadeInUp 0.25s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(37, 99, 235, 0.78);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 12px 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-box {
       flex: 1;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
+      display: flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 4px 8px 4px 16px;
+    }
+
+    .input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      padding: 8px 0;
+    }
+
+    .input-box input::placeholder {
+      color: #94a3b8;
+    }
+
+    .mic-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .mic-btn.recording {
+      color: #ef4444;
+      animation: pulseMic 1s infinite;
+    }
+
+    @keyframes pulseMic {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .send-btn:active {
+      transform: scale(0.94);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card h3 {
+      font-size: 17px;
+      margin-bottom: 2px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group label {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .field-group input[type="password"],
+    .field-group input[type="text"],
+    .field-group select,
+    .field-group textarea {
       background: #0f172a;
-      color: #ffffff;
-      font-size: 15px;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Asisten AI Pribadi</h1>
-    <div class="header-actions">
-      <button class="secondary" type="button" onclick="clearChat()">Hapus</button>
-    </div>
-  </header>
 
-  <div class="api-bar">
-    <input id="apiKey" type="password" placeholder="Tempel API Key di sini..." autocomplete="off" />
-    <button class="secondary" type="button" onclick="saveApiKey()">Simpan Key</button>
+<div class="call-container">
+  <img id="fallbackImg" class="avatar-fallback" src="avatar.jpg" alt="Avatar AI" onerror="this.style.display='none'" />
+  <video id="idleVideo" class="avatar-video" src="idle.mp4" autoplay loop muted playsinline onerror="this.style.display='none'"></video>
+  <video id="talkingVideo" class="avatar-video" src="talking.mp4" loop muted playsinline onerror="this.style.display='none'"></video>
+  <div class="overlay-gradient"></div>
+
+  <div class="top-bar">
+    <div class="caller-info">
+      <div class="status-dot"></div>
+      <div>
+        <div class="caller-name" id="aiNameDisplay">Asisten AI</div>
+        <div class="call-timer" id="callTimer">00:00</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="voiceToggleBtn" title="Suara AI">🔊</button>
+      <button class="icon-btn" id="clearChatBtn" title="Hapus Chat">🗑️</button>
+      <button class="icon-btn" id="settingsBtn" title="Pengaturan">⚙️</button>
+    </div>
   </div>
 
-  <div id="chat"></div>
+  <div class="chat-area" id="chatArea">
+    <div class="msg ai">Halo! Ada yang bisa saya bantu hari ini?</div>
+  </div>
 
-  <form id="chatForm">
-    <input id="prompt" type="text" placeholder="Tulis pesan..." autocomplete="off" required />
-    <button type="submit">Kirim</button>
-  </form>
+  <div class="bottom-bar">
+    <div class="input-box">
+      <input type="text" id="userInput" placeholder="Ketik pesan atau tekan mic..." autocomplete="off" />
+      <button class="mic-btn" id="micBtn" title="Bicara">🎤</button>
+    </div>
+    <button class="send-btn" id="sendBtn" title="Kirim">➤</button>
+  </div>
+</div>
 
-  <script>
-    const SYSTEM_INSTRUCTION = "Kamu adalah asisten pribadi yang ramah, jelas, praktis, dan membantu dalam bahasa Indonesia.";
-    const MODEL_NAME = "gemini-3.5-flash-lite";
-    const STORAGE_KEY = "ai_pribadi_api_key_v1";
-    const HISTORY_KEY = "ai_pribadi_history_v1";
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <h3>Pengaturan Avatar & AI</h3>
+    
+    <div class="field-group">
+      <label>Nama Karakter AI</label>
+      <input type="text" id="aiNameInput" placeholder="Contoh: Hinata / Asisten AI" />
+    </div>
 
-    const chatEl = document.getElementById("chat");
-    const formEl = document.getElementById("chatForm");
-    const promptEl = document.getElementById("prompt");
-    const apiKeyEl = document.getElementById("apiKey");
+    <div class="field-group">
+      <label>Pilihan Suara Wanita</label>
+      <select id="voiceSelect">
+        <option value="">Otomatis (Suara Wanita Terbaik)</option>
+      </select>
+    </div>
 
-    let conversationHistory = [];
+    <div class="field-group">
+      <label>Tes Video Diam (idle.mp4) dari Galeri</label>
+      <input type="file" id="idleFileInput" accept="video/mp4,video/*" style="font-size: 12px; color: #cbd5e1;" />
+    </div>
 
-    function renderMessage(text, sender) {
-      const div = document.createElement("div");
-      div.className = `msg ${sender}`;
-      div.textContent = text;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-      return div;
-    }
+    <div class="field-group">
+      <label>Tes Video Bicara (talking.mp4) dari Galeri</label>
+      <input type="file" id="talkingFileInput" accept="video/mp4,video/*" style="font-size: 12px; color: #cbd5e1;" />
+    </div>
 
-    function saveHistory() {
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(conversationHistory));
-      } catch (e) {}
-    }
+    <div class="field-group">
+      <label>Gemini API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="Tempel API Key Google AI Studio..." />
+    </div>
 
-    function loadInitialState() {
-      try {
-        const savedKey = localStorage.getItem(STORAGE_KEY);
-        if (savedKey) apiKeyEl.value = savedKey;
-
-        const savedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-        if (Array.isArray(savedHistory) && savedHistory.length > 0) {
-          conversationHistory = savedHistory;
-          conversationHistory.forEach((item) => {
-            const text = item.parts?.[0]?.text || "";
-            renderMessage(text, item.role === "user" ? "user" : "ai");
-          });
-          return;
-        }
-      } catch (e) {}
-
-      renderMessage("Halo! Tempel API Key kamu lalu mulai ngobrol atau catat ide di sini.", "ai");
-    }
-
-    function saveApiKey() {
-      const key = apiKeyEl.value.trim();
-      if (!key) {
-        renderMessage("Kolom API Key masih kosong.", "ai");
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, key);
-      renderMessage("API Key disimpan di browser HP ini.", "ai");
-    }
-
-    function clearChat() {
-      conversationHistory = [];
-      localStorage.removeItem(HISTORY_KEY);
-      chatEl.innerHTML = "";
-      renderMessage("Obrolan dibersihkan. Ada yang mau dibahas?", "ai");
-    }
-
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const apiKey = apiKeyEl.value.trim();
-      const text = promptEl.value.trim();
-      if (!text) return;
-
-      if (!apiKey) {
-        renderMessage("Masukkan API Key dulu di kolom bagian atas ya.", "ai");
-        return;
-      }
-
-      localStorage.setItem(STORAGE_KEY, apiKey);
-      renderMessage(text, "user");
-      promptEl.value = "";
-
-      const nextHistory = [
-        ...conversationHistory,
-        { role: "user", parts: [{ text }] }
-      ];
-
-      const loadingMsg = renderMessage("Sedang berpikir...", "ai");
-
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL_NAME)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-              contents: nextHistory
-            })
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || "Gagal menghubungi API.");
-        }
-
-        const reply =
-          data.candidates?.[0]?.content?.parts?.[0]?.text ||
-          "Tidak ada balasan teks yang diterima.";
-
-        loadingMsg.textContent = reply;
-        conversationHistory = [
-          ...nextHistory,
-          { role: "model", parts: [{ text: reply }] }
-        ];
-        saveHistory();
-      } catch (err) {
-        loadingMsg.textContent = `Terjadi kendala: ${err.message}`;
-      }
-    });
-
-    loadInitialState();
-  </script>
-</body>
-</html>
+    <div class="field-group">
+      <label>Kepribadian / Gaya
