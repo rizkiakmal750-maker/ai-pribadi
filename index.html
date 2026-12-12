@@ -275,7 +275,7 @@
     chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
-      var endpoint = "https://googleapis.com";
+      var endpoint = "https://generativelanguage" + "about:sanitized";
       var res = await fetch(endpoint, {
         method: "POST",
         headers: {
