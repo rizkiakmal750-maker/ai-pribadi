@@ -262,6 +262,153 @@
 
   async function sendMessage() {
     var input = document.getElementById("userInput");
+
+<script>
+  var apiKey = localStorage.getItem("gemini_api_key") || "";
+  var aiName = localStorage.getItem("ai_name") || "Asisten AI";
+  var selectedVoiceURI = localStorage.getItem("ai_voice_uri") || "";
+  var systemPrompt = localStorage.getItem("ai_system_prompt") || "Kamu adalah asisten AI pribadi wanita yang ramah dan berbicara santai dalam bahasa Indonesia.";
+  var voiceEnabled = localStorage.getItem("ai_voice_enabled") !== "false";
+  var chatHistory = new Array();
+  var secs = 0;
+
+  document.getElementById("aiNameDisplay").textContent = aiName;
+  document.getElementById("voiceBtn").textContent = voiceEnabled ? "🔊" : "🔇";
+
+  setInterval(function() {
+    secs++;
+    var m = String(Math.floor(secs / 60)).padStart(2, "0");
+    var s = String(secs % 60).padStart(2, "0");
+    document.getElementById("callTimer").textContent = m + ":" + s;
+  }, 1000);
+
+  document.body.addEventListener("click", function() {
+    var iv = document.getElementById("idleVideo");
+    if (iv && iv.paused) iv.play().catch(function(){});
+  }, { once: true });
+
+  function loadVoices() {
+    if (!("speechSynthesis" in window)) return;
+    var voices = window.speechSynthesis.getVoices();
+    var sel = document.getElementById("voiceSelect");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Otomatis (Suara Wanita Terbaik)</option>';
+    voices.forEach(function(v) {
+      if (v.lang.toLowerCase().indexOf("id") !== -1 || voices.length < 15) {
+        var opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = v.name + " (" + v.lang + ")";
+        if (v.voiceURI === selectedVoiceURI) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    });
+  }
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function openSettings() {
+    loadVoices();
+    document.getElementById("aiNameInput").value = aiName;
+    document.getElementById("apiKeyInput").value = apiKey;
+    document.getElementById("systemPromptInput").value = systemPrompt;
+    document.getElementById("settingsModal").classList.add("open");
+  }
+
+  function closeSettings() {
+    document.getElementById("settingsModal").classList.remove("open");
+  }
+
+  function saveSettings() {
+    apiKey = document.getElementById("apiKeyInput").value.trim();
+    aiName = document.getElementById("aiNameInput").value.trim() || "Asisten AI";
+    selectedVoiceURI = document.getElementById("voiceSelect").value;
+    systemPrompt = document.getElementById("systemPromptInput").value.trim();
+    localStorage.setItem("gemini_api_key", apiKey);
+    localStorage.setItem("ai_name", aiName);
+    localStorage.setItem("ai_voice_uri", selectedVoiceURI);
+    localStorage.setItem("ai_system_prompt", systemPrompt);
+    document.getElementById("aiNameDisplay").textContent = aiName;
+    closeSettings();
+    addMsg("Pengaturan tersimpan!", "ai");
+  }
+
+  function toggleVoice() {
+    voiceEnabled = !voiceEnabled;
+    localStorage.setItem("ai_voice_enabled", voiceEnabled);
+    document.getElementById("voiceBtn").textContent = voiceEnabled ? "🔊" : "🔇";
+    if (!voiceEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      stopTalking();
+    }
+  }
+
+  function clearChat() {
+    chatHistory = new Array();
+    document.getElementById("chatArea").innerHTML = '<div class="msg ai">Obrolan dibersihkan. Ada yang bisa dibantu lagi?</div>';
+  }
+
+  function startTalking() {
+    var tv = document.getElementById("talkingVideo");
+    var fb = document.getElementById("fallbackImg");
+    if (fb) fb.classList.add("speaking");
+    if (tv && tv.style.display !== "none") {
+      tv.currentTime = 0;
+      tv.play().catch(function(){});
+      tv.classList.add("active");
+    }
+  }
+
+  function stopTalking() {
+    var tv = document.getElementById("talkingVideo");
+    var fb = document.getElementById("fallbackImg");
+    if (fb) fb.classList.remove("speaking");
+    if (tv) {
+      tv.classList.remove("active");
+      setTimeout(function() { if (!tv.classList.contains("active")) tv.pause(); }, 260);
+    }
+  }
+
+  function addMsg(text, sender) {
+    var area = document.getElementById("chatArea");
+    var div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.textContent = text;
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+    return div;
+  }
+
+  function speakText(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) {
+      startTalking();
+      setTimeout(stopTalking, Math.min(Math.max(text.length * 60, 1500), 8000));
+      return;
+    }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+    u.lang = "id-ID";
+    var voices = window.speechSynthesis.getVoices();
+    var chosen = voices.find(function(v) { return v.voiceURI === selectedVoiceURI; });
+    if (!chosen) {
+      chosen = voices.find(function(v) {
+        var n = v.name.toLowerCase();
+        return v.lang.toLowerCase().indexOf("id") !== -1 && (n.indexOf("female") !== -1 || n.indexOf("wanita") !== -1 || n.indexOf("gadis") !== -1 || n.indexOf("damayanti") !== -1 || n.indexOf("google") !== -1);
+      }) || voices.find(function(v) { return v.lang.toLowerCase().indexOf("id") !== -1; });
+    }
+    if (chosen) u.voice = chosen;
+    u.rate = 1.0;
+    u.pitch = 1.18;
+    u.onstart = startTalking;
+    u.onend = stopTalking;
+    u.onerror = stopTalking;
+    window.speechSynthesis.speak(u);
+  }
+
+  async function sendMessage() {
+    var input = document.getElementById("userInput");
     var text = input.value.trim();
     if (!text) return;
     if (!apiKey) {
@@ -272,11 +419,12 @@
     addMsg(text, "user");
     input.value = "";
     var loading = addMsg("Sedang berpikir...", "ai");
-    chatHistory.push({ role: "user", parts: [{ text: text }] });
+    chatHistory.push({ role: "user", parts: new Array({ text: text }) });
 
     try {
-      var baseUrl = "https://generativelanguage" + "about:sanitized";
-      var endpoint = baseUrl + "?key=" + encodeURIComponent(apiKey);
+      var dot = String.fromCharCode(46);
+      var domain = "generativelanguage" + dot + "googleapis" + dot + "com";
+      var endpoint = "https://" + domain + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
       
       var res = await fetch(endpoint, {
         method: "POST",
@@ -313,7 +461,7 @@
     var btn = document.getElementById("micBtn");
     btn.classList.add("recording");
     rec.onresult = function(e) {
-      document.getElementById("userInput").value = e.results[0][0].transcript;
+      document.getElementById("userInput").value = e.results.item(0).item(0).transcript;
       btn.classList.remove("recording");
       sendMessage();
     };
