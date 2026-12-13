@@ -311,7 +311,31 @@
     rec.start();
   }
 </script>
-  <script src="https://unpkg.com"></script>
-  <script>eruda.init();</script>
+<div id="debugLog" style="position:fixed;top:60px;left:10px;right:10px;max-height:220px;overflow:auto;background:rgba(0,0,0,0.9);color:#0f0;font:12px monospace;padding:10px;border:1px solid #f00;border-radius:8px;z-index:99999;">
+    <b>Log Debug Aktif:</b><br>
+  </div>
+  <script>
+    const logBox = document.getElementById('debugLog');
+    const addLog = (msg, err) => {
+      logBox.innerHTML += `<div style="color:${err?'#ff5555':'#55ff55'};margin-top:4px;word-break:break-all;">${msg}</div>`;
+    };
+    window.onerror = (m, u, l) => addLog(`JS Error (baris ${l}): ${m}`, true);
+    const origFetch = window.fetch;
+    window.fetch = async (...args) => {
+      addLog(`Mencoba fetch ke: ${args[0]}`, false);
+      try {
+        const res = await origFetch(...args);
+        addLog(`Status HTTP: ${res.status} ${res.statusText}`, !res.ok);
+        if (!res.ok) {
+          const txt = await res.clone().text();
+          addLog(`Respon Error: ${txt.slice(0, 200)}`, true);
+        }
+        return res;
+      } catch (e) {
+        addLog(`Fetch Gagal Total: ${e.name} - ${e.message}`, true);
+        throw e;
+      }
+    };
+  </script>
 </body>
 </html>
