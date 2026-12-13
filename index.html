@@ -275,15 +275,16 @@
     chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
-      var endpoint = "https://generativelanguage" + "about:sanitized";
+      var baseUrl = "https://generativelanguage" + "about:sanitized";
+      var endpoint = baseUrl + "?key=" + encodeURIComponent(apiKey);
+      
       var res = await fetch(endpoint, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
+          system_instruction: { parts: new Array({ text: systemPrompt }) },
           contents: chatHistory
         })
       });
@@ -294,9 +295,9 @@
         chatHistory.pop();
         return;
       }
-      var reply = data.candidates[0].content.parts[0].text;
+      var reply = data.candidates.at(0).content.parts.at(0).text;
       loading.textContent = reply;
-      chatHistory.push({ role: "model", parts: [{ text: reply }] });
+      chatHistory.push({ role: "model", parts: new Array({ text: reply }) });
       speakText(reply);
     } catch (e) {
       loading.textContent = "Penyebab Error: " + e.message;
