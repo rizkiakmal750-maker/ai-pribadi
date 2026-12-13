@@ -244,51 +244,35 @@
     var loading = addMsg("Sedang berpikir...", "ai");
 
     try {
-      var host = ["generativelanguage", "googleapis", "com"].join(".");
-      var path = "/v1beta/interactions?key=" + encodeURIComponent(apiKey);
-      var endpoint = "https://" + host + path;
+    var host = ["generativelanguage", "googleapis", "com"].join(".");
+    var endpoint = "https://" + host + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey.trim());
 
-      var payload = {
-        model: "gemini-4-hydrogen",
-        input: previousInteractionId ? text : ("Instruksi karakter: " + systemPrompt + "\n\nUser: " + text)
-      };
-      if (previousInteractionId) {
-        payload.previous_interaction_id = previousInteractionId;
-      }
-
-      var res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Api-Revision": "2026-05-20"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      var data = await res.json();
-      if (!res.ok || data.error) {
-        loading.textContent = "API Error: " + (data.error ? data.error.message : res.status);
-        return;
-      }
-
-      if (data.id) previousInteractionId = data.id;
-
-      var reply = "";
-      if (data.steps && data.steps.length) {
-        for (var i = data.steps.length - 1; i >= 0; i--) {
-          if (data.steps[i].type === "model_output" && data.steps[i].content) {
-            for (var j = 0; j < data.steps[i].content.length; j++) {
-              if (data.steps[i].content[j].type === "text") {
-                reply += data.steps[i].content[j].text;
-              }
-            }
-            break;
-          }
+    var payload = {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: "Instruksi: Kamu adalah Hinata yang ramah dan membantu. Jawab singkat dalam bahasa Indonesia.\n\nUser: " + text }]
         }
-      }
+      ]
+    };
 
-      loading.textContent = reply || "Tidak ada balasan teks.";
-      if (reply) speakText(reply);
+    var res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    var data = await res.json();
+    if (!res.ok || data.error) {
+      loading.textContent = "API Error: " + (data.error ? data.error.message : res.status);
+      return;
+    }
+
+    var reply = data.candidates[0].content.parts[0].text;
+    loading.textContent = reply;
+    speak(reply);
     } catch (e) {
       loading.textContent = "Penyebab Error: " + e.message;
     }
@@ -311,31 +295,5 @@
     rec.start();
   }
 </script>
-<div id="debugLog" style="position:fixed;top:60px;left:10px;right:10px;max-height:220px;overflow:auto;background:rgba(0,0,0,0.9);color:#0f0;font:12px monospace;padding:10px;border:1px solid #f00;border-radius:8px;z-index:99999;">
-    <b>Log Debug Aktif:</b><br>
-  </div>
-  <script>
-    const logBox = document.getElementById('debugLog');
-    const addLog = (msg, err) => {
-      logBox.innerHTML += `<div style="color:${err?'#ff5555':'#55ff55'};margin-top:4px;word-break:break-all;">${msg}</div>`;
-    };
-    window.onerror = (m, u, l) => addLog(`JS Error (baris ${l}): ${m}`, true);
-    const origFetch = window.fetch;
-    window.fetch = async (...args) => {
-      addLog(`Mencoba fetch ke: ${args[0]}`, false);
-      try {
-        const res = await origFetch(...args);
-        addLog(`Status HTTP: ${res.status} ${res.statusText}`, !res.ok);
-        if (!res.ok) {
-          const txt = await res.clone().text();
-          addLog(`Respon Error: ${txt.slice(0, 200)}`, true);
-        }
-        return res;
-      } catch (e) {
-        addLog(`Fetch Gagal Total: ${e.name} - ${e.message}`, true);
-        throw e;
-      }
-    };
-  </script>
 </body>
 </html>
