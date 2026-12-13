@@ -272,7 +272,16 @@
 
     var reply = data.candidates[0].content.parts[0].text;
     loading.textContent = reply;
-    speak(reply);
+    var vid = document.getElementById("talkingVideo");
+    var u = new SpeechSynthesisUtterance(reply);
+    u.lang = "id-ID";
+    u.onstart = function() {
+      if (vid) { vid.classList.add("speaking"); vid.loop = true; vid.play(); }
+    };
+    u.onend = function() {
+      if (vid) { vid.classList.remove("speaking"); vid.pause(); vid.currentTime = 0; }
+    };
+    window.speechSynthesis.speak(u);
     } catch (e) {
       loading.textContent = "Penyebab Error: " + e.message;
     }
