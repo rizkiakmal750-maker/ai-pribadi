@@ -264,7 +264,10 @@
     chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
-      var endpoint = "https://googleapis.com";
+      var host = ["generativelanguage", "googleapis", "com"].join(".");
+      var path = "/v1beta/models/gemini-2.5-flash:generateContent";
+      var endpoint = "https://" + host + path;
+
       var res = await fetch(endpoint, {
         method: "POST",
         headers: {
