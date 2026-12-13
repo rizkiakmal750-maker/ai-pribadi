@@ -105,7 +105,7 @@
   var selectedVoiceURI = localStorage.getItem("ai_voice_uri") || "";
   var systemPrompt = localStorage.getItem("ai_system_prompt") || "Kamu adalah asisten AI pribadi wanita bernama Hinata yang ramah, lembut, dan berbicara santai dalam bahasa Indonesia.";
   var voiceEnabled = localStorage.getItem("ai_voice_enabled") !== "false";
-  var chatHistory = [];
+  var previousInteractionId = null;
   var secs = 0;
 
   document.getElementById("aiNameDisplay").textContent = aiName;
@@ -172,7 +172,7 @@
   }
 
   function clearChat() {
-    chatHistory = [];
+    previousInteractionId = null;
     document.getElementById("chatArea").innerHTML = '<div class="msg ai">Obrolan dibersihkan. Ada yang bisa dibantu lagi?</div>';
   }
 
@@ -242,35 +242,55 @@
     addMsg(text, "user");
     input.value = "";
     var loading = addMsg("Sedang berpikir...", "ai");
-    chatHistory.push({ role: "user", parts: [{ text: text }] });
 
     try {
       var host = ["generativelanguage", "googleapis", "com"].join(".");
-      var path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey);
+      var path = "/v1beta/interactions?key=" + encodeURIComponent(apiKey);
       var endpoint = "https://" + host + path;
+
+      var payload = {
+        model: "gemini-4-hydrogen",
+        input: previousInteractionId ? text : ("Instruksi karakter: " + systemPrompt + "\n\nUser: " + text)
+      };
+      if (previousInteractionId) {
+        payload.previous_interaction_id = previousInteractionId;
+      }
 
       var res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: chatHistory
-        })
+        headers: {
+          "Content-Type": "application/json",
+          "Api-Revision": "2026-05-20"
+        },
+        body: JSON.stringify(payload)
       });
 
       var data = await res.json();
       if (!res.ok || data.error) {
         loading.textContent = "API Error: " + (data.error ? data.error.message : res.status);
-        chatHistory.pop();
         return;
       }
-      var reply = data.candidates[0].content.parts[0].text;
-      loading.textContent = reply;
-      chatHistory.push({ role: "model", parts: [{ text: reply }] });
-      speakText(reply);
+
+      if (data.id) previousInteractionId = data.id;
+
+      var reply = "";
+      if (data.steps && data.steps.length) {
+        for (var i = data.steps.length - 1; i >= 0; i--) {
+          if (data.steps[i].type === "model_output" && data.steps[i].content) {
+            for (var j = 0; j < data.steps[i].content.length; j++) {
+              if (data.steps[i].content[j].type === "text") {
+                reply += data.steps[i].content[j].text;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      loading.textContent = reply || "Tidak ada balasan teks.";
+      if (reply) speakText(reply);
     } catch (e) {
       loading.textContent = "Penyebab Error: " + e.message;
-      chatHistory.pop();
     }
   }
 
